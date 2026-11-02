@@ -1,0 +1,4 @@
+dependencies:
+  idf: ">=6.0"
+  # ESP-MQTT ships as a separate component since ESP-IDF v6.0
+  espressif/mqtt: "^1.1.0"

@@ -1,0 +1,13 @@
+# A stalled control task reboots the chip. The watchdog hook in pump.c switches
+# the pump off first: a panic reboot resets only the CPU, not the GPIO. Keep the
+# reboot on panic; halting there would leave the pump GPIO as it was.
+CONFIG_ESP_TASK_WDT_EN=y
+CONFIG_ESP_TASK_WDT_INIT=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=5
+CONFIG_ESP_TASK_WDT_PANIC=y
+CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT=y
+
+# With Wi-Fi and MQTT linked in, the ESP32-C6 build is close to 1 MB:
+# optimise for size and use the 1.5 MB single-app partition table.
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y

@@ -1,0 +1,145 @@
+menu "Watering controller"
+
+    menu "Pins"
+        config WATERING_SENSOR_GPIO
+            int "Soil sensor GPIO (must be an ADC1 pin)"
+            range 0 21 if IDF_TARGET_ESP32C3
+            range 0 30
+            default 3
+
+        config WATERING_PUMP_GPIO
+            int "Pump MOSFET gate GPIO"
+            range 0 21 if IDF_TARGET_ESP32C3
+            range 0 30
+            default 10
+            help
+                Use a pin with no pull-up at reset. GPIO10 has none on the ESP32-C3
+                and ESP32-C6, so the external gate pull-down keeps the pump off.
+                Avoid GPIO6, which has a weak pull-up at reset on both chips.
+                The ESP32-C6FH4 and ESP32-C6FH8 (in-package flash) do not bring out
+                GPIO10; GPIO0 or GPIO1 work there if no 32 kHz crystal is fitted.
+
+        config WATERING_CLEAR_GPIO
+            int "Fault clear button GPIO (active low)"
+            range 0 21 if IDF_TARGET_ESP32C3
+            range 0 30
+            default 9
+            help
+                GPIO9 is the BOOT button on the ESP32-C3 and ESP32-C6 DevKits.
+                Hold it for three seconds while a fault is latched to clear it.
+                Clearing a fault also starts a new on-time budget window.
+    endmenu
+
+    menu "Sensor calibration"
+        config WATERING_SENSOR_DRY_MV
+            int "Output in dry soil (mV)"
+            default 2300
+            help
+                Measure this with your own sensor and soil; the default is only a placeholder.
+
+        config WATERING_SENSOR_WET_MV
+            int "Output in saturated soil (mV)"
+            default 1500
+            help
+                Measure this with your own sensor and soil; the default is only a placeholder.
+
+        config WATERING_SENSOR_MIN_MV
+            int "Lowest plausible output (mV)"
+            default 1000
+
+        config WATERING_SENSOR_MAX_MV
+            int "Highest plausible output (mV)"
+            default 2450 if IDF_TARGET_ESP32C3
+            default 3100
+            help
+                Readings above this count as invalid. The ESP32-C3 ADC is calibrated
+                only up to 2500 mV at 12 dB, so its default stays below that.
+
+        config WATERING_SENSOR_MAX_SPREAD_MV
+            int "Largest spread within one burst of samples (mV)"
+            default 150
+    endmenu
+
+    menu "Watering"
+        config WATERING_DRY_PCT
+            int "Start watering below (%)"
+            range 0 99
+            default 35
+
+        config WATERING_WET_PCT
+            int "Stop watering at (%)"
+            range 1 100
+            default 45
+
+        config WATERING_PULSE_S
+            int "Pump on-time per pulse (s)"
+            range 1 600
+            default 5
+
+        config WATERING_SOAK_MIN
+            int "Soak time after each pulse and after boot (min)"
+            range 1 240
+            default 10
+
+        config WATERING_MAX_PULSES
+            int "Pulses per cycle before the cycle must end"
+            range 1 20
+            default 4
+
+        config WATERING_MIN_RISE_PCT
+            int "Moisture rise expected from a full cycle (%)"
+            range 0 50
+            default 3
+
+        config WATERING_BUDGET_S
+            int "Maximum pump on-time per 24 h window (s)"
+            range 1 3600
+            default 120
+            help
+                The window starts at boot and when a fault is cleared, and restarts
+                every 24 h after that. The on-time is stored in NVS, so time used
+                before a reboot still counts in the new window. A controller that
+                restarts more than once a day never gets a fresh window and
+                eventually latches a budget fault.
+
+        config WATERING_SENSOR_GRACE_S
+            int "Invalid readings tolerated for (s)"
+            range 1 600
+            default 10
+    endmenu
+
+    menu "Network (optional)"
+        config WATERING_WIFI_SSID
+            string "Wi-Fi SSID (empty runs offline)"
+            default ""
+
+        config WATERING_WIFI_PASSWORD
+            string "Wi-Fi password"
+            default ""
+
+        config WATERING_MQTT_URI
+            string "MQTT broker URI (empty disables MQTT)"
+            default ""
+            help
+                For example mqtt://192.168.1.10. Use mqtts:// with a CA certificate outside a home network.
+
+        config WATERING_MQTT_TOPIC
+            string "MQTT topic prefix"
+            default "garden/watering"
+    endmenu
+
+    menu "Bring-up tests (leave off in normal use)"
+        config WATERING_TEST_NO_PUMP_STOP
+            bool "Never call pump_stop(), so only the hard-stop timer ends a pulse"
+            default n
+
+        config WATERING_TEST_STALL
+            bool "Stall the control task at the start of the first pulse"
+            default n
+            help
+                The task watchdog switches the pump off and resets the chip within 5 s.
+                Set the pulse length to 30 s for this test, so that the hard-stop
+                timer cannot be what ends the pulse.
+    endmenu
+
+endmenu
