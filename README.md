@@ -4,6 +4,8 @@ An ESP-IDF project that waters a pot from one capacitive soil moisture sensor an
 
 The control logic in `components/watering_logic` is plain C with no ESP-IDF dependencies, so it is tested on a PC against a simulated pot with injected faults.
 
+The design is explained step by step in the Espressif Developer Portal article [Designing a fail-safe watering controller with ESP-IDF](https://developer.espressif.com/blog/2026/12/fail-safe-watering-controller-esp-idf/).
+
 ## Status
 
 - Builds with ESP-IDF v6.1 for `esp32c3` and `esp32c6`, with and without the network options.
